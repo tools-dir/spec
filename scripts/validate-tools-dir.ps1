@@ -8,28 +8,52 @@
       - the directory is named '.tools' (case sensitive);
       - the directory contains no files except an optional README.md (case insensitive);
       - subdirectories do not begin with a period ('.'); and
-      - subdirectories use lowercase characters.
+      - subdirectories use lowercase characters (no ASCII uppercase letters).
 
     See https://github.com/tools-dir/spec/blob/main/spec.md
 
-    Exit codes: 0 = conforming, 1 = not conforming, 2 = usage error.
+    Exit codes:
+      0 = the directory conforms
+      1 = the directory does not conform (or does not exist)
+      2 = usage error, or the directory could not be read
 
 .PARAMETER Path
     Path to the .tools directory to validate. Defaults to ./.tools
 
 .EXAMPLE
-    ./scripts/validate-tools-dir.ps1
+    pwsh -File scripts/validate-tools-dir.ps1
 
 .EXAMPLE
-    ./scripts/validate-tools-dir.ps1 -Path ../my-repo/.tools
+    pwsh -File scripts/validate-tools-dir.ps1 -Path ../my-repo/.tools
 #>
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [string]$Path = '.tools'
+    [string]$Path = '.tools',
+
+    [Alias('h')]
+    [switch]$Help,
+
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$Rest
 )
 
 $ErrorActionPreference = 'Stop'
+
+function Write-Usage {
+    [Console]::Error.WriteLine('Usage: validate-tools-dir.ps1 [[-Path] <path-to-.tools>]')
+    [Console]::Error.WriteLine('  Validates a .tools/ directory against the .tools/ specification.')
+    [Console]::Error.WriteLine('  path-to-.tools defaults to ./.tools')
+}
+
+if ($Help) {
+    Write-Usage
+    exit 0
+}
+if ($Rest.Count -gt 0 -or [string]::IsNullOrEmpty($Path)) {
+    Write-Usage
+    exit 2
+}
 
 $script:errors = 0
 function Write-Failure([string]$Message) {
@@ -46,17 +70,12 @@ function Exit-WithResult {
     exit 0
 }
 
-if ([string]::IsNullOrWhiteSpace($Path)) {
-    Write-Error 'Path must not be empty.' -ErrorAction Continue
+function Exit-Unreadable([string]$Target) {
+    [Console]::Error.WriteLine("ERROR: '$Target' could not be read; check its permissions.")
     exit 2
 }
 
-# Remove trailing separators (but keep a root such as "/" or "C:\").
 $target = $Path
-while ($target.Length -gt 1 -and ($target.EndsWith('/') -or $target.EndsWith('\')) -and -not $target.EndsWith(':\')) {
-    $target = $target.Substring(0, $target.Length - 1)
-}
-
 Write-Output "Validating: $target"
 
 # Check 1: the directory exists.
@@ -71,34 +90,60 @@ if (-not $dir.PSIsContainer) {
 }
 
 # Check 2: the directory is named exactly ".tools" (case sensitive).
+# $dir is resolved, so arguments such as ".", ".." or ".tools/." name the real directory.
 # Read the real on-disk name from the parent directory listing so that a case-insensitive
 # file system (Windows, macOS) can't make ".TOOLS" pass as ".tools".
-$name = Split-Path -Leaf $target
+$name = $dir.Name
 if ($name -cne '.tools') {
     Write-Failure "directory is named '$name'; it must be named '.tools' (case sensitive)."
 }
-else {
-    $parent = $dir.Parent
-    if ($null -ne $parent) {
-        $siblings = @(Get-ChildItem -LiteralPath $parent.FullName -Force -Directory)
-        if (-not ($siblings | Where-Object { $_.Name -ceq '.tools' })) {
-            $actual = ($siblings | Where-Object { $_.Name -ieq '.tools' } | Select-Object -First 1).Name
-            if (-not $actual) { $actual = 'unknown' }
-            Write-Failure "directory is named '$actual' on disk; it must be named '.tools' (case sensitive)."
-        }
+elseif ($null -ne $dir.Parent) {
+    try {
+        $siblings = @(Get-ChildItem -LiteralPath $dir.Parent.FullName -Force)
+    }
+    catch {
+        Exit-Unreadable $dir.Parent.FullName
+    }
+    if (-not ($siblings | Where-Object { $_.Name -ceq '.tools' })) {
+        $actual = ($siblings | Where-Object { $_.Name -ieq '.tools' } | Select-Object -First 1).Name
+        if (-not $actual) { $actual = 'unknown' }
+        Write-Failure "directory is named '$actual' on disk; it must be named '.tools' (case sensitive)."
     }
 }
 
 # Checks 3-5: inspect every entry directly within the directory, hidden ones included.
-foreach ($entry in Get-ChildItem -LiteralPath $dir.FullName -Force) {
+try {
+    $entries = @(Get-ChildItem -LiteralPath $dir.FullName -Force)
+}
+catch {
+    Exit-Unreadable $target
+}
+
+# Windows reports a dangling junction or symlink as an existing directory, so a link is
+# judged by whether its target exists.
+function Test-BrokenLink($Item) {
+    if (-not $Item.LinkType) { return $false }
+    $linkTarget = @($Item.Target) | Select-Object -First 1
+    if ([string]::IsNullOrEmpty($linkTarget)) { return $true }
+    if (-not [System.IO.Path]::IsPathRooted($linkTarget)) {
+        $linkTarget = Join-Path (Split-Path -Parent $Item.FullName) $linkTarget
+    }
+    return -not (Test-Path -LiteralPath $linkTarget)
+}
+
+foreach ($entry in $entries) {
     $base = $entry.Name
-    if ($entry.PSIsContainer) {
+    if (Test-BrokenLink $entry) {
+        Write-Failure "'$base' is a broken link."
+    }
+    elseif ($entry.PSIsContainer) {
+        # Directories (including links to directories) are tool directories.
         # Check 4: subdirectories must not start with a period.
         if ($base.StartsWith('.')) {
             Write-Failure "subdirectory '$base/' must not begin with a period."
         }
         # Check 5: tool directory names must be lowercase (spec section 5).
-        if ($base -cne $base.ToLowerInvariant()) {
+        if ($base -cmatch '[A-Z]') {
             Write-Failure "subdirectory '$base/' must use lowercase characters."
         }
     }
