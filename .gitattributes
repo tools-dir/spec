@@ -1,0 +1,2 @@
+# Keep shell scripts LF so they run under bash on any checkout.
+*.sh text eol=lf
