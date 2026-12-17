@@ -74,10 +74,24 @@ hugo mod get -u github.com/imfing/hextra
 hugo mod tidy
 ```
 
+## Deployment
+
+`.github/workflows/pages.yml` publishes the site to GitHub Pages on every push to
+`main`. It can also be run by hand from the Actions tab. Pull requests run the same
+build and link check, but nothing is published.
+
+- Hugo and lychee versions are pinned in the workflow's `env`. Keep `HUGO_VERSION`
+  at or above `module.hugoVersion.min` in `hugo.toml`.
+- On deployment, `baseURL` comes from GitHub Pages, so a custom domain set in the
+  repository settings is picked up automatically. Update `baseURL` in `hugo.toml` to
+  match as well, so local builds and PR link checks use the same address.
+- One-time setup, by a repository admin: **Settings → Pages → Build and deployment →
+  Source: GitHub Actions**. Until then, deployments fail at the "Configure Pages" step,
+  but pull request builds still work.
+
 ## Known gaps
 
 - Search is off, because it downloads FlexSearch from a CDN at build time.
-- Deployment is tracked in tools-dir/spec#6.
 - When you update the theme, check `layouts/home.html`,
   `layouts/_markup/render-heading.html` and
   `layouts/_markup/render-link.html` against the theme's own versions. All three are copies

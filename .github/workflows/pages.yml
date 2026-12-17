@@ -1,0 +1,91 @@
+# Builds the Hugo site in site/ and publishes it to GitHub Pages.
+#
+# - Pull requests: build the site and check its links. Nothing is published.
+# - Push to main, or a manual run: build, check links, publish.
+#
+# One-time setup (repository admin): Settings → Pages → Build and deployment →
+# Source: "GitHub Actions".
+name: Website
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, and never cancel one that is under way.
+# Pull requests get their own group so they don't queue behind deployments.
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Keep in step with module.hugoVersion.min in site/hugo.toml.
+  HUGO_VERSION: 0.172.3
+  LYCHEE_VERSION: 0.24.2
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Hugo uses Go to download the theme (a Hugo module pinned in site/go.mod).
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: site/go.mod
+          cache: false
+
+      - name: Install Hugo and lychee
+        run: |
+          curl -sSLf -o "$RUNNER_TEMP/hugo.deb" \
+            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb"
+          sudo dpkg -i "$RUNNER_TEMP/hugo.deb"
+          curl -sSLf "https://github.com/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}/lychee-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lychee-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
+          hugo version
+
+      # Only deployments ask Pages for the site's URL. That way pull requests
+      # still build before Pages is turned on, and the URL follows a custom
+      # domain once one is set.
+      - name: Configure Pages
+        id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
+
+      - name: Use the Pages URL as baseURL
+        if: github.event_name != 'pull_request'
+        run: echo "HUGO_BASEURL=${{ steps.pages.outputs.base_url }}/" >> "$GITHUB_ENV"
+
+      - name: Check links
+        run: bash site/check-links.sh
+
+      - name: Build
+        env:
+          HUGO_ENVIRONMENT: production
+        run: hugo --source site --gc --minify
+
+      - name: Upload site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/public
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
