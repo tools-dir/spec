@@ -38,10 +38,60 @@ disableKinds = ["taxonomy", "term"]
     target = "content/scripts.md"
 
 [params]
+  description = "A proposal for a standard location for development-tool-specific files and directories within source code repositories."
+  # Used for "Edit this page" links, links to repository files that aren't
+  # site pages, and the GitHub button on the home page.
+  repoURL = "https://github.com/tools-dir/spec"
+  repoBranch = "main"
+
+  [params.navbar]
+    displayTitle = true
+    displayLogo = true
+    [params.navbar.logo]
+      path = "images/logo.svg"
+      width = 24
+      height = 24
+
+  [params.footer]
+    displayCopyright = true
+    displayPoweredBy = true
+
+  [params.editURL]
+    # The per-page URLs are set in the [[cascade]] blocks below, because the
+    # pages are mounted from outside content/.
+    enable = true
+
+  [params.page]
+    width = "normal"
+
   # Search downloads FlexSearch from a CDN at build time. Off for now so the
-  # build needs no network beyond the theme module; revisit with the nav work.
+  # build needs no network beyond the theme module.
   [params.search]
     enable = false
+
+[menu]
+  [[menu.main]]
+    name = "Specification"
+    pageRef = "/spec"
+    weight = 10
+  [[menu.main]]
+    name = "FAQ"
+    pageRef = "/faq"
+    weight = 20
+  [[menu.main]]
+    name = "Projects"
+    pageRef = "/projects"
+    weight = 30
+  [[menu.main]]
+    name = "Validation scripts"
+    pageRef = "/scripts"
+    weight = 40
+  [[menu.main]]
+    name = "GitHub"
+    url = "https://github.com/tools-dir/spec"
+    weight = 50
+    [menu.main.params]
+      icon = "github"
 
 [markup.goldmark.renderer]
   # The spec is plain markdown; no raw HTML is needed today.
@@ -49,10 +99,12 @@ disableKinds = ["taxonomy", "term"]
 
 # Titles and ordering. The theme prints `title` as the page heading, so the
 # markdown's own H1 is dropped when rendering (layouts/_markup/render-heading.html).
-# `linkTitle` is the short name used in navigation.
+# `linkTitle` is the short name used in navigation. `editURL` must match the
+# file mounted for that page in [module.mounts].
 
 [[cascade]]
   title = "The .tools/ Directory Specification"
+  editURL = "https://github.com/tools-dir/spec/edit/main/README.md"
   [cascade.target]
     path = "/"
 
@@ -60,6 +112,7 @@ disableKinds = ["taxonomy", "term"]
   title = ".tools/ Directory Specification"
   linkTitle = "Specification"
   weight = 10
+  editURL = "https://github.com/tools-dir/spec/edit/main/spec.md"
   [cascade.target]
     path = "/spec"
 
@@ -67,6 +120,7 @@ disableKinds = ["taxonomy", "term"]
   title = "Frequently Asked Questions"
   linkTitle = "FAQ"
   weight = 20
+  editURL = "https://github.com/tools-dir/spec/edit/main/faq.md"
   [cascade.target]
     path = "/faq"
 
@@ -74,6 +128,7 @@ disableKinds = ["taxonomy", "term"]
   title = "Projects Implementing the tools-dir Spec"
   linkTitle = "Projects"
   weight = 30
+  editURL = "https://github.com/tools-dir/spec/edit/main/projects.md"
   [cascade.target]
     path = "/projects"
 
@@ -81,5 +136,6 @@ disableKinds = ["taxonomy", "term"]
   title = "Validation Scripts"
   linkTitle = "Validation scripts"
   weight = 40
+  editURL = "https://github.com/tools-dir/spec/edit/main/scripts/README.md"
   [cascade.target]
     path = "/scripts"

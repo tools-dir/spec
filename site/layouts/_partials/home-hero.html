@@ -1,0 +1,47 @@
+{{- /*
+  Hero for the home page. The headline and summary are read from the top of
+  README.md (its "# " heading and the paragraph after it), and the version
+  badge from the "**Version:**" line of spec.md, so none
+  of that text is repeated in the site config. If those lines are missing,
+  the page title and site description are used, and the badge is left out.
+*/ -}}
+{{- $raw := .RawContent -}}
+{{- $headline := .Title -}}
+{{- with findRESubmatch `(?m)^#[ \t]+(.+?)[ \t]*$` $raw 1 -}}
+  {{- $headline = index (index . 0) 1 -}}
+{{- end -}}
+{{- $summary := site.Params.description -}}
+{{- with findRESubmatch `(?m)^#[ \t]+.+\n+([^\n#\[].*)` $raw 1 -}}
+  {{- $summary = index (index . 0) 1 -}}
+{{- end -}}
+
+{{- $spec := site.GetPage "/spec" -}}
+{{- $version := "" -}}
+{{- with $spec -}}
+  {{- with findRESubmatch `\*\*Version:\*\*[ \t]*([^\s]+)` .RawContent 1 -}}{{- $version = index (index . 0) 1 -}}{{- end -}}
+{{- end -}}
+
+<section class="tools-hero not-prose">
+  {{- with $spec }}{{ if $version }}
+  <a href="{{ .RelPermalink }}" class="not-prose hx:inline-flex hx:items-center hx:rounded-full hx:gap-2 hx:px-3 hx:py-1 hx:text-xs hx:text-gray-600 hx:dark:text-gray-400 hx:bg-gray-100 hx:dark:bg-neutral-800 hx:border-gray-200 hx:dark:border-neutral-800 hx:border hx:hover:border-gray-400 hx:dark:hover:text-gray-50 hx:dark:hover:border-gray-600 hx:transition-all hx:ease-in hx:duration-200">
+    Version {{ $version }}
+  </a>
+  {{- end }}{{ end }}
+  <h1 class="not-prose hx:text-4xl hx:font-bold hx:leading-none hx:tracking-tighter hx:md:text-5xl hx:py-2 hx:bg-clip-text hx:text-transparent hx:bg-gradient-to-r hx:from-gray-900 hx:to-gray-600 hx:dark:from-gray-100 hx:dark:to-gray-400">
+    {{- $headline | markdownify -}}
+  </h1>
+  <p class="not-prose hx:text-xl hx:text-gray-600 hx:dark:text-gray-400 hx:sm:text-xl">
+    {{- $summary | markdownify -}}
+  </p>
+  <div class="tools-hero-actions">
+    {{- with $spec }}
+    <a href="{{ .RelPermalink }}" class="not-prose hx:font-medium hx:cursor-pointer hx:px-6 hx:py-3 hx:rounded-full hx:text-center hx:text-white hx:inline-block hx:bg-primary-600 hx:hover:bg-primary-700 hx:hextra-focus-visible hx:dark:bg-primary-600 hx:dark:hover:bg-primary-700 hx:transition-all hx:ease-in hx:duration-200">Read the specification</a>
+    {{- end }}
+    {{- with site.GetPage "/projects" }}
+    <a href="{{ .RelPermalink }}" class="tools-hero-secondary not-prose hx:font-medium hx:cursor-pointer hx:px-6 hx:py-3 hx:rounded-full hx:text-center hx:inline-block hx:hextra-focus-visible hx:transition-all hx:ease-in hx:duration-200">Projects using it</a>
+    {{- end }}
+    {{- with site.Params.repoURL }}
+    <a href="{{ . }}" target="_blank" rel="noreferrer" class="tools-hero-secondary not-prose hx:font-medium hx:cursor-pointer hx:px-6 hx:py-3 hx:rounded-full hx:text-center hx:inline-block hx:hextra-focus-visible hx:transition-all hx:ease-in hx:duration-200">GitHub</a>
+    {{- end }}
+  </div>
+</section>
