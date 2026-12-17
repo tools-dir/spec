@@ -1,0 +1,14 @@
+{{- /*
+  Same as the Hextra theme's heading hook, except that level-1 headings are
+  dropped. Each root markdown file starts with an H1 so it reads well on
+  github.com; on the site the layout already prints the page title as the H1,
+  so keeping both would show the heading twice.
+*/ -}}
+{{- if gt .Level 1 -}}
+<h{{ .Level }} data-hextra-search-id="{{ .Anchor | safeURL }}" {{- with .Attributes.class }} class="{{ . }}" {{- end }}>
+  {{- .Text | safeHTML -}}
+  <span class="hx:absolute hx:-mt-20" id="{{ .Anchor | safeURL }}"></span>
+  <a href="#{{ .Anchor | safeURL }}" class="subheading-anchor" aria-label="{{ (T "permalinkLabel") | default "Permalink for this section" }}"></a>
+</h{{ .Level }}>
+{{- end -}}
+{{- /* Drop trailing newlines */ -}}

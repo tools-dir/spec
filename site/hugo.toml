@@ -1,0 +1,85 @@
+# Hugo site for the .tools/ directory specification.
+#
+# The markdown files at the repository root stay the single source of truth:
+# they are mounted into content/ below rather than copied, so they keep
+# rendering on github.com exactly as before. Page titles and ordering live in
+# the [[cascade]] blocks at the bottom of this file, not in the markdown.
+
+baseURL = "https://tools-dir.github.io/spec/"
+title = "tools-dir"
+locale = "en-us"
+enableRobotsTXT = true
+disableKinds = ["taxonomy", "term"]
+
+[module]
+  [module.hugoVersion]
+    extended = true
+    min = "0.172.0"
+
+  [[module.imports]]
+    path = "github.com/imfing/hextra"
+
+  # Mounting any content replaces the default content/ mount, so every page
+  # is listed here explicitly.
+  [[module.mounts]]
+    source = "../README.md"
+    target = "content/_index.md"
+  [[module.mounts]]
+    source = "../spec.md"
+    target = "content/spec.md"
+  [[module.mounts]]
+    source = "../faq.md"
+    target = "content/faq.md"
+  [[module.mounts]]
+    source = "../projects.md"
+    target = "content/projects.md"
+  [[module.mounts]]
+    source = "../scripts/README.md"
+    target = "content/scripts.md"
+
+[params]
+  # Search downloads FlexSearch from a CDN at build time. Off for now so the
+  # build needs no network beyond the theme module; revisit with the nav work.
+  [params.search]
+    enable = false
+
+[markup.goldmark.renderer]
+  # The spec is plain markdown; no raw HTML is needed today.
+  unsafe = false
+
+# Titles and ordering. The theme prints `title` as the page heading, so the
+# markdown's own H1 is dropped when rendering (layouts/_markup/render-heading.html).
+# `linkTitle` is the short name used in navigation.
+
+[[cascade]]
+  title = "The .tools/ Directory Specification"
+  [cascade.target]
+    path = "/"
+
+[[cascade]]
+  title = ".tools/ Directory Specification"
+  linkTitle = "Specification"
+  weight = 10
+  [cascade.target]
+    path = "/spec"
+
+[[cascade]]
+  title = "Frequently Asked Questions"
+  linkTitle = "FAQ"
+  weight = 20
+  [cascade.target]
+    path = "/faq"
+
+[[cascade]]
+  title = "Projects Implementing the tools-dir Spec"
+  linkTitle = "Projects"
+  weight = 30
+  [cascade.target]
+    path = "/projects"
+
+[[cascade]]
+  title = "Validation Scripts"
+  linkTitle = "Validation scripts"
+  weight = 40
+  [cascade.target]
+    path = "/scripts"
