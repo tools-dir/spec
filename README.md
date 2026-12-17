@@ -192,6 +192,8 @@ Feedback, criticism, edge cases, and examples of existing tool conventions are w
 
 Please use GitHub Issues and Discussions to help shape the specification before it is considered stable.
 
+The project website is built from the markdown in this repository. See [site/README.md](site/README.md) to preview it locally.
+
 ## Credits
 
 - [Org Icon](https://icon-sets.iconify.design/?query=folder-tools) (MIT licensed)
