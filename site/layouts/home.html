@@ -1,0 +1,31 @@
+{{- /*
+  Home page. Based on the Hextra theme's home layout (v0.13.0), with a hero
+  section in place of the plain title.
+
+  The content is the repository's README.md. Its opening (the H1, the one-line
+  summary and the "Read the spec" / "See Projects" links) is shown as the hero,
+  so the rendered README is printed from its first "##" section onward. The
+  README itself is unchanged and still reads top to bottom on github.com.
+*/ -}}
+{{ define "main" }}
+  <div class="hx:mx-auto hx:flex hextra-max-page-width">
+    {{ partial "sidebar.html" (dict "context" . "disableSidebar" true "displayPlaceholder" true) }}
+    {{ partial "toc.html" . }}
+    <article class="hx:w-full hx:break-words hx:flex hx:min-h-[calc(100vh-var(--hextra-navbar-height))] hx:min-w-0 hx:justify-center hx:pb-8 hx:pr-[calc(env(safe-area-inset-right)-1.5rem)]">
+      <main id="content" class="hx:w-full hx:min-w-0 hextra-max-content-width hx:px-6 hx:pt-4 hx:md:px-12">
+        {{ partial "custom/page-begin.html" . }}
+        {{ partial "home-hero.html" . }}
+        <div class="content">
+          {{ partial "custom/content-begin.html" . }}
+          {{- $content := .Content -}}
+          {{- if strings.Contains $content "<h2" -}}
+            {{- $content = replaceRE `(?s)^.*?(<h2)` "$1" $content 1 -}}
+          {{- end -}}
+          {{ $content | safeHTML }}
+          {{ partial "custom/content-end.html" . }}
+        </div>
+        {{ partial "custom/page-end.html" . }}
+      </main>
+    </article>
+  </div>
+{{ end }}

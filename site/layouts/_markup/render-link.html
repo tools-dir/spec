@@ -1,0 +1,80 @@
+{{- /*
+  Based on the Hextra theme's link hook (v0.13.0), with one change in how
+  relative links are resolved.
+
+  The site's pages are markdown files mounted from around the repository (see
+  [module.mounts] in hugo.toml), and their links are written to work on
+  github.com: `/spec.md`, `../spec.md`, `site/README.md`. Each relative or
+  root-relative link is resolved to a path in the repository, relative to the
+  file it is written in, the same way GitHub does:
+
+  1. If a site page is built from that file, link to the page (keeping any
+     #fragment or ?query). A link to a folder counts as a link to the
+     README.md inside it, as on GitHub.
+  2. Otherwise, if it is a file in this site's static/ or assets/ folder,
+     link to it as the theme would.
+  3. Otherwise, link to the file on GitHub, because it is in the repository
+     but not part of the site (for example LICENSE or site/README.md).
+
+  Absolute URLs, mailto: links and #fragment-only links are left alone.
+*/ -}}
+{{- $dest := .Destination -}}
+{{- $url := urls.Parse "" -}}
+{{- $parsedURL := false -}}
+{{- with try (urls.Parse $dest) -}}
+  {{- with .Err -}}
+  {{- else -}}
+    {{- $url = .Value -}}
+    {{- $parsedURL = true -}}
+  {{- end -}}
+{{- end -}}
+{{- $query := cond (and $parsedURL $url.RawQuery) (printf "?%s" $url.RawQuery) "" -}}
+{{- $fragment := cond (and $parsedURL $url.Fragment) (printf "#%s" $url.Fragment) "" -}}
+
+{{- if and $parsedURL $dest (not $url.IsAbs) (not $url.Host) $url.Path .PageInner.File -}}
+  {{- $repoRoot := path.Dir (path.Clean hugo.WorkingDir) -}}
+  {{- $source := path.Clean .PageInner.File.Filename -}}
+  {{- $repoPath := "" -}}
+  {{- if hasPrefix $url.Path "/" -}}
+    {{- $repoPath = path.Clean (strings.TrimPrefix "/" $url.Path) -}}
+  {{- else -}}
+    {{- $sourceDir := path.Dir (strings.TrimPrefix (printf "%s/" $repoRoot) $source) -}}
+    {{- $repoPath = path.Join $sourceDir $url.Path -}}
+  {{- end -}}
+
+  {{- /* Ignore paths that climb out of the repository. */ -}}
+  {{- if not (or (eq $repoPath "..") (hasPrefix $repoPath "../")) -}}
+    {{- $target := path.Join $repoRoot $repoPath -}}
+    {{- $page := false -}}
+    {{- range site.Pages -}}
+      {{- with .File -}}
+        {{- $file := path.Clean .Filename -}}
+        {{- if or (eq $file $target) (eq $file (path.Join $target "README.md")) -}}
+          {{- $page = $.PageInner.GetPage .Path -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- with $page -}}
+      {{- $dest = printf "%s%s%s" .RelPermalink $query $fragment -}}
+    {{- else -}}
+      {{- $sitePath := strings.TrimPrefix "/" $url.Path -}}
+      {{- $isSiteFile := and (hasPrefix $url.Path "/") (or (os.FileExists (path.Join "static" $sitePath)) (resources.Get $sitePath)) -}}
+      {{- if $isSiteFile -}}
+        {{- $dest = printf "%s%s%s" (relURL $sitePath) $query $fragment -}}
+      {{- else -}}
+        {{- $dest = printf "%s/blob/%s/%s%s%s" site.Params.repoURL site.Params.repoBranch $repoPath $query $fragment -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- with . -}}
+  {{- $isExternal := strings.HasPrefix $dest "http" -}}
+  <a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $isExternal }} target="_blank" rel="noopener"{{ end }}>
+    {{- .Text | safeHTML -}}
+    {{- if and .Page.Site.Params.externalLinkDecoration $isExternal -}}
+      {{- partial "utils/icon.html" (dict "name" "arrow-up-right" "attributes" `class="hx:inline hx:rtl:rotate-270 hx:align-baseline" height="1em" aria-hidden="true"`) -}}
+    {{- end -}}
+  </a>
+{{- end -}}
