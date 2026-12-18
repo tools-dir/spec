@@ -99,12 +99,14 @@ disableKinds = ["taxonomy", "term"]
 
 # Titles and ordering. The theme prints `title` as the page heading, so the
 # markdown's own H1 is dropped when rendering (layouts/_markup/render-heading.html).
-# `linkTitle` is the short name used in navigation. `editURL` must match the
+# `linkTitle` is the short name used in navigation, `description` the page's
+# meta description. `editURL` must match the
 # file mounted for that page in [module.mounts].
 
 [[cascade]]
   title = "The .tools/ Directory Specification"
   editURL = "https://github.com/tools-dir/spec/edit/main/README.md"
+  description = "A proposal for a standard location for development-tool-specific files and directories within source code repositories."
   [cascade.target]
     path = "/"
 
@@ -113,6 +115,7 @@ disableKinds = ["taxonomy", "term"]
   linkTitle = "Specification"
   weight = 10
   editURL = "https://github.com/tools-dir/spec/edit/main/spec.md"
+  description = "The .tools/ directory specification: where development tools store their repository-specific files, and how tool directories are named."
   [cascade.target]
     path = "/spec"
 
@@ -121,6 +124,7 @@ disableKinds = ["taxonomy", "term"]
   linkTitle = "FAQ"
   weight = 20
   editURL = "https://github.com/tools-dir/spec/edit/main/faq.md"
+  description = "Frequently asked questions about adopting the .tools/ directory convention."
   [cascade.target]
     path = "/faq"
 
@@ -129,6 +133,7 @@ disableKinds = ["taxonomy", "term"]
   linkTitle = "Projects"
   weight = 30
   editURL = "https://github.com/tools-dir/spec/edit/main/projects.md"
+  description = "Projects that follow the .tools/ directory specification. Add yours with a pull request."
   [cascade.target]
     path = "/projects"
 
@@ -137,5 +142,6 @@ disableKinds = ["taxonomy", "term"]
   linkTitle = "Validation scripts"
   weight = 40
   editURL = "https://github.com/tools-dir/spec/edit/main/scripts/README.md"
+  description = "Bash and PowerShell scripts that check whether a .tools/ directory conforms to the specification."
   [cascade.target]
     path = "/scripts"

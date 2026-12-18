@@ -6,6 +6,8 @@ A proposal for a standard location for development-tool-specific files and direc
 
 [See Projects currently following the tools-dir spec](/projects.md) **Add Yours!** 
 
+Website: <https://tools-dir.github.io/spec/>
+
 ## The Problem
 
 Development tools increasingly add their own files and directories to the root of a repository.
